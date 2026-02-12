@@ -1,13 +1,19 @@
 import { Queue, Worker } from "bullmq";
-import IORedis from "ioredis";
 import { supabase } from "../db/client";
 import { sendIMessage } from "../messaging/sendblue";
 import { logger } from "../utils/logger";
 
 // ─── Redis Connection ───────────────────────────────────────────────
-const connection = new IORedis(process.env.REDIS_URL || "redis://localhost:6379", {
+const connection = {
+  host: process.env.REDIS_URL?.includes("railway.internal")
+    ? "redis.railway.internal"
+    : process.env.REDIS_URL?.split("@")[1]?.split(":")[0] || "localhost",
+  port: parseInt(
+    process.env.REDIS_URL?.split(":").pop()?.split("/")[0] || "6379"
+  ),
+  password: process.env.REDIS_URL?.split(":")[2]?.split("@")[0],
   maxRetriesPerRequest: null,
-});
+};
 
 // ─── Reminder Queue ─────────────────────────────────────────────────
 export const reminderQueue = new Queue("reminders", { connection });
