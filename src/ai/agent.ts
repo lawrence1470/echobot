@@ -132,7 +132,7 @@ export async function processInboundMessage(
   // Call Claude
   try {
     const response = await claude.messages.create({
-      model: "claude-sonnet-4-5-20250929",
+      model: "claude-3-5-haiku-20241022", // Cheapest model - perfect for SMS chatbot
       max_tokens: 300, // Keep responses short for SMS
       system: SYSTEM_PROMPT + (user.name ? `\n\nUser's name: ${user.name}` : ""),
       messages,
