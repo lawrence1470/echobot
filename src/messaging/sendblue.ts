@@ -63,6 +63,7 @@ export async function sendIMessage(opts: SendblueSendOptions) {
 
   return sendblueRequest("/send-message", {
     number: opts.number,
+    from_number: process.env.SENDBLUE_PHONE_NUMBER || "+17862847802",
     content: opts.content,
     ...(opts.mediaUrl && { media_url: opts.mediaUrl }),
   });

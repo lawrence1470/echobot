@@ -2,108 +2,67 @@
 
 import { motion } from "framer-motion";
 
+const ECHOBOT_PHONE = "+17862847802";
+const SMS_URL = `sms:${ECHOBOT_PHONE}?&body=Hi%20EchoBot!`;
+
 export default function Footer() {
   return (
-    <footer className="bg-brutal-black text-brutal-white py-16 px-6 border-t-8 border-brutal-black">
-      <div className="max-w-7xl mx-auto">
-        {/* Final CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-5xl md:text-7xl font-bold mb-6 uppercase">
-            STOP READING.
-            <br />
-            START TEXTING.
-          </h2>
-          <button className="bg-brutal-yellow text-brutal-black border-8 border-brutal-white px-12 py-6 text-2xl font-bold shadow-[8px_8px_0_#FFFFFF] hover:shadow-[4px_4px_0_#FFFFFF] transition-all hover:-translate-y-1">
-            TEXT ECHOBOT →
-          </button>
-        </motion.div>
-
-        {/* Footer grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12 border-t-4 border-brutal-white pt-12">
-          {/* About */}
-          <div>
-            <h3 className="text-2xl font-bold mb-4 bg-brutal-pink inline-block px-3 py-1 border-4 border-brutal-white">
-              ABOUT
-            </h3>
-            <p className="font-medium text-brutal-cream leading-relaxed">
-              EchoBot is an AI assistant that lives in your text messages. No
-              apps. No bullshit. Just helpful AI when you need it.
+    <footer className="bg-cream">
+      {/* CTA Section */}
+      <section className="py-24 md:py-32">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+          >
+            <h2 className="text-5xl md:text-7xl font-bold text-charcoal mb-6 text-balance">
+              Ready to text?
+            </h2>
+            <p className="text-xl text-slate-600 mb-10 max-w-2xl mx-auto">
+              No credit card. No app download. Just text EchoBot and start chatting.
             </p>
-          </div>
-
-          {/* Features */}
-          <div>
-            <h3 className="text-2xl font-bold mb-4 bg-brutal-lime text-brutal-black inline-block px-3 py-1 border-4 border-brutal-white">
-              FEATURES
-            </h3>
-            <ul className="space-y-2 font-mono text-sm">
-              <li>→ AI Chat Assistant</li>
-              <li>→ Calendar Management</li>
-              <li>→ Smart Reminders</li>
-              <li>→ Context Memory</li>
-              <li>→ iMessage Native</li>
-            </ul>
-          </div>
-
-          {/* Contact */}
-          <div>
-            <h3 className="text-2xl font-bold mb-4 bg-brutal-blue text-brutal-black inline-block px-3 py-1 border-4 border-brutal-white">
-              CONTACT
-            </h3>
-            <div className="space-y-3 font-mono text-sm">
-              <p className="text-brutal-cream">Questions? Just text us.</p>
-              <a
-                href="mailto:hello@echobot.ai"
-                className="block text-brutal-yellow hover:text-brutal-pink transition-colors underline"
-              >
-                hello@echobot.ai
-              </a>
-              <div className="flex gap-4 mt-4">
-                {["Twitter", "GitHub", "Discord"].map((social) => (
-                  <a
-                    key={social}
-                    href="#"
-                    className="bg-brutal-white text-brutal-black border-4 border-brutal-white px-4 py-2 font-bold text-xs hover:bg-brutal-yellow transition-colors"
-                  >
-                    {social}
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
+            <a
+              href={SMS_URL}
+              className="inline-flex items-center gap-2 bg-coral hover:bg-coral/90 text-white font-bold text-lg px-10 py-5 rounded-2xl transition-all duration-200 hover:scale-105 shadow-lg hover:shadow-xl"
+            >
+              Text +1 (786) 284-7802
+              <span className="text-xl">→</span>
+            </a>
+          </motion.div>
         </div>
+      </section>
 
-        {/* Bottom bar */}
-        <div className="border-t-4 border-brutal-white pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-brutal-pink border-4 border-brutal-white flex items-center justify-center text-2xl">
-              🤖
+      {/* Footer Links */}
+      <div className="border-t border-slate-200 py-12">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+            {/* Logo */}
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-coral rounded-full flex items-center justify-center text-white font-bold text-sm">
+                EB
+              </div>
+              <span className="font-bold text-charcoal text-lg">EchoBot</span>
             </div>
-            <p className="font-bold text-xl">ECHOBOT</p>
-          </div>
 
-          <p className="font-mono text-sm text-brutal-cream">
-            © 2024 EchoBot • Made with ⚡ and 🔥
-          </p>
+            {/* Links */}
+            <div className="flex items-center gap-8 text-sm text-slate-600">
+              <a href="#" className="hover:text-coral transition-colors">
+                Privacy
+              </a>
+              <a href="#" className="hover:text-coral transition-colors">
+                Terms
+              </a>
+              <a href="mailto:hello@echobot.ai" className="hover:text-coral transition-colors">
+                Contact
+              </a>
+            </div>
 
-          <div className="flex gap-4 font-mono text-xs">
-            <a href="#" className="text-brutal-cream hover:text-brutal-yellow">
-              Privacy
-            </a>
-            <span className="text-brutal-cream">•</span>
-            <a href="#" className="text-brutal-cream hover:text-brutal-yellow">
-              Terms
-            </a>
-            <span className="text-brutal-cream">•</span>
-            <a href="#" className="text-brutal-cream hover:text-brutal-yellow">
-              Status
-            </a>
+            {/* Copyright */}
+            <div className="text-sm text-slate-500">
+              © 2024 EchoBot
+            </div>
           </div>
         </div>
       </div>

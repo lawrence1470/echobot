@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import { handleSendblueWebhook } from "./messaging/sendblue";
 import { startReminderWorker } from "./scheduler/reminders";
@@ -24,7 +25,10 @@ app.post("/webhooks/sendblue", async (req, res) => {
     await handleSendblueWebhook(req.body);
     res.sendStatus(200);
   } catch (err) {
-    logger.error("Sendblue webhook error", err);
+    logger.error("Sendblue webhook error", {
+      error: err instanceof Error ? err.message : String(err),
+      stack: err instanceof Error ? err.stack : undefined
+    });
     res.sendStatus(500);
   }
 });
@@ -47,8 +51,9 @@ app.listen(PORT, () => {
   logger.info(`echobot running on port ${PORT}`);
 
   // Start reminder worker for background job processing
-  startReminderWorker();
-  logger.info("Reminder worker initialized");
+  // TODO: Install Redis first with: brew install redis
+  // startReminderWorker();
+  // logger.info("Reminder worker initialized");
 });
 
 export default app;

@@ -2,27 +2,99 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Quick Start (Local Development)
+
+```bash
+# Terminal 1: Backend
+npm run dev
+
+# Terminal 2: ngrok (for webhook testing)
+ngrok http 3000
+
+# Terminal 3: Frontend
+cd landing-page && PORT=3001 npm run dev
+```
+
+Then update Sendblue webhook with ngrok URL: `https://YOUR_NGROK_URL/webhooks/sendblue`
+
 ## Project Overview
 
 EchoBot is an iMessage-based family AI assistant that integrates with iMessage (via Sendblue), Google Calendar, and Claude AI to provide conversational calendar management, reminders, and family coordination.
 
 **Core Flow**: Inbound message → Webhook → AI processing → Outbound response
 
+**EchoBot Phone Number**: +1 (786) 284-7802 (Sendblue)
+
 ## Development Commands
 
+### Local Development Setup
+
+**Prerequisites:**
+- ngrok account with authtoken configured
+- Backend runs on port 3000
+- Frontend runs on port 3001
+
+**Start local development (3 terminal windows):**
+
 ```bash
-# Development (with hot reload)
+# Terminal 1: Backend server
 npm run dev
+# Runs on http://localhost:3000
+# Auto-reloads on code changes
 
-# Build TypeScript
-npm run build
+# Terminal 2: ngrok tunnel (for testing with real iMessages)
+ngrok http 3000
+# Copy the https URL (e.g., https://abc123.ngrok-free.app)
+# Update Sendblue webhook: https://YOUR_NGROK_URL/webhooks/sendblue
 
-# Production start
-npm start
+# Terminal 3: Frontend landing page
+cd landing-page && PORT=3001 npm run dev
+# Runs on http://localhost:3001
+```
 
-# Database operations (Supabase)
-npm run db:push    # Apply schema changes
-npm run db:reset   # Reset database to schema
+**First-time ngrok setup:**
+```bash
+# Get authtoken from: https://dashboard.ngrok.com/get-started/your-authtoken
+ngrok config add-authtoken YOUR_TOKEN_HERE
+```
+
+**Update Sendblue webhook:**
+1. Go to Sendblue Dashboard → Settings → Webhooks
+2. Set webhook URL to: `https://YOUR_NGROK_URL/webhooks/sendblue`
+3. Test by texting: +1 (786) 284-7802
+
+### Production Deployment
+
+**Railway (backend):**
+```bash
+railway up          # Deploy backend
+railway domain      # Get public URL
+railway logs        # View deployment logs
+railway variables   # Check environment variables
+```
+
+**Update Sendblue webhook for production:**
+`https://fearless-generosity-production.up.railway.app/webhooks/sendblue`
+
+### Build Commands
+
+**Backend:**
+```bash
+npm run build       # Build TypeScript
+npm start           # Run production build
+```
+
+**Frontend:**
+```bash
+cd landing-page
+npm run build       # Build Next.js for production
+npm start           # Start production server
+```
+
+**Database (Supabase):**
+```bash
+npm run db:push     # Apply schema changes
+npm run db:reset    # Reset database to schema
 ```
 
 ## Architecture
@@ -108,7 +180,7 @@ Currently hardcoded to `America/New_York` in `src/calendar/google.ts:96,100`. Sh
 Claude's response may contain JSON action blocks (e.g., `{"action": "create_event", ...}`). Parsing and execution logic is marked TODO in `src/ai/agent.ts:148`.
 
 ### Reminder Worker Lifecycle
-Start the reminder worker process separately or in `src/index.ts` for production. It's not auto-started in the current codebase.
+The reminder worker is automatically started in `src/index.ts:50` when the Express server boots. It processes BullMQ jobs from Redis to send scheduled reminders.
 
 ### Service Role Key Security
 The Supabase service role key bypasses Row-Level Security (RLS). RLS policies are currently disabled (commented out in `schema.sql`). Enable before production.
@@ -120,10 +192,33 @@ The Supabase service role key bypasses Row-Level Security (RLS). RLS policies ar
 - `reminders.job_id` links to BullMQ for job cancellation
 - Indexes optimize for conversation history lookup and pending reminders
 
+## Frontend Architecture
+
+The `landing-page/` directory contains a standalone Next.js 15 application with neobrutalist design:
+
+**Tech Stack**
+- Next.js 15 with App Router
+- React 19 + TypeScript
+- Tailwind CSS for styling
+- Framer Motion for animations
+
+**Key Components** (`landing-page/src/components/`)
+- `Hero.tsx` - Main headline with feature tags
+- `Features.tsx` - Four feature cards with hover effects
+- `MessageDemo.tsx` - Animated iMessage conversation demo
+- `Footer.tsx` - Contact info and final CTA
+
+**Design System**
+- Aggressive neobrutalism with heavy black borders
+- Vibrant color palette (pink, lime, yellow, blue)
+- Space Grotesk display font
+- Scroll-triggered animations via Framer Motion
+
+The frontend is independent from the backend Express app and runs on its own dev server.
+
 ## Known TODOs
 
 1. Parse and execute action JSON from Claude's responses (`src/ai/agent.ts:148`)
-2. Wire up Google OAuth callback endpoint to exchange code for tokens (`src/index.ts:52`)
-3. User timezone handling in calendar events (`src/calendar/google.ts:96`)
-4. Start reminder worker process in production (`src/scheduler/reminders.ts:69`)
-5. Enable Row-Level Security policies for production deployment
+2. Wire up Google OAuth callback endpoint to exchange code for tokens (`src/index.ts:35-42`)
+3. User timezone handling in calendar events (currently hardcoded to America/New_York)
+4. Enable Row-Level Security policies for production deployment
