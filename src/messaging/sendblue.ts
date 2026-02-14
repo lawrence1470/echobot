@@ -23,6 +23,12 @@ interface SendblueSendOptions {
   groupId?: string;
 }
 
+interface SendblueCreateContactOptions {
+  number: string;
+  firstName?: string;
+  lastName?: string;
+}
+
 // ─── Sendblue API Client ────────────────────────────────────────────
 const SENDBLUE_API = "https://api.sendblue.co/api";
 
@@ -66,6 +72,17 @@ export async function sendIMessage(opts: SendblueSendOptions) {
     from_number: process.env.SENDBLUE_PHONE_NUMBER || "+17862847802",
     content: opts.content,
     ...(opts.mediaUrl && { media_url: opts.mediaUrl }),
+  });
+}
+
+// ─── Create Contact ────────────────────────────────────────────────
+export async function createSendblueContact(opts: SendblueCreateContactOptions) {
+  logger.info("Creating Sendblue contact", { number: opts.number });
+
+  return sendblueRequest("/create-contact", {
+    number: opts.number,
+    ...(opts.firstName && { first_name: opts.firstName }),
+    ...(opts.lastName && { last_name: opts.lastName }),
   });
 }
 
