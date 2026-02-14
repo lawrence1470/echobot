@@ -16,7 +16,7 @@ const dmSans = DM_Sans({
 
 export const metadata: Metadata = {
   title: "EchoBot - Your Family AI Assistant via Text",
-  description: "AI assistant in your text messages. Calendar, reminders, and chat - no apps needed. Just text +1 (786) 284-7802.",
+  description: "AI assistant in your text messages. Calendar, reminders, and chat - no apps needed. Get your own personal number today.",
   openGraph: {
     title: "EchoBot - Your Family AI Assistant via Text",
     description: "AI assistant in your text messages. Calendar, reminders, and chat - no apps needed.",

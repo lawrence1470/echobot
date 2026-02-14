@@ -27,7 +27,7 @@ export default function Footer() {
               href={SMS_URL}
               className="inline-flex items-center gap-2 bg-coral hover:bg-coral/90 text-white font-bold text-lg px-10 py-5 rounded-2xl transition-all duration-200 hover:scale-105 shadow-lg hover:shadow-xl"
             >
-              Text +1 (786) 284-7802
+              Get Started
               <span className="text-xl">→</span>
             </a>
           </motion.div>

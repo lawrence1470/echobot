@@ -77,7 +77,7 @@ export default function Hero() {
             href={SMS_URL}
             className="inline-flex items-center gap-2 bg-coral hover:bg-coral/90 text-white font-bold text-lg px-8 py-4 rounded-2xl transition-all duration-200 hover:scale-105 shadow-lg hover:shadow-xl"
           >
-            Text EchoBot Now
+            Get Started
             <span className="text-xl">→</span>
           </a>
         </motion.div>
