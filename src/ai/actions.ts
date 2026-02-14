@@ -1,5 +1,5 @@
 import { getRecentEmails, sendEmail, searchEmails } from "../gmail/client";
-import { getGoogleAuthUrl } from "../calendar/google";
+import { createCalendarEvent, getUpcomingEvents, getGoogleAuthUrl } from "../calendar/google";
 import { supabase } from "../db/client";
 import { logger } from "../utils/logger";
 
@@ -139,6 +139,44 @@ async function executeAction(action: Action, phone: string): Promise<string | nu
 
       return `📧 Found ${emails.length} email(s):\n\n` +
         emails.map((e, i) => `${i + 1}. From: ${e.from}\nSubject: ${e.subject}\nDate: ${e.date}\n`).join("\n");
+    }
+
+    case "create_event": {
+      const title = String(action.title || "");
+      const date = String(action.date || "");
+      const time = String(action.time || "");
+      const durationMinutes = typeof action.durationMinutes === "number" ? action.durationMinutes : 60;
+      const description = action.description ? String(action.description) : undefined;
+
+      if (!title || !date || !time) {
+        return "❌ Missing event details (title, date, or time)";
+      }
+
+      const result = await createCalendarEvent(phone, {
+        title,
+        date,
+        time,
+        durationMinutes,
+        description,
+      });
+
+      if (!result.success) {
+        return result.message || "❌ Failed to create calendar event";
+      }
+
+      return `📅 Event created: ${title} on ${date} at ${time}`;
+    }
+
+    case "get_events": {
+      const days = typeof action.days === "number" ? action.days : 7;
+      const events = await getUpcomingEvents(phone, days);
+
+      if (events.length === 0) {
+        return `📅 No upcoming events in the next ${days} days`;
+      }
+
+      return `📅 Upcoming events (next ${days} days):\n\n` +
+        events.map((e, i) => `${i + 1}. ${e.title}\n   ${e.start}\n${e.description ? `   ${e.description}\n` : ""}`).join("\n");
     }
 
     default:
