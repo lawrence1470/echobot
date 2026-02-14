@@ -1,7 +1,8 @@
 import "dotenv/config";
 import express from "express";
 import { supabase } from "./db/client";
-import { createSendblueContact, handleSendblueWebhook } from "./messaging/sendblue";
+import { handleOAuthCallback } from "./calendar/google";
+import { createSendblueContact, handleSendblueWebhook, sendIMessage } from "./messaging/sendblue";
 import { startReminderWorker } from "./scheduler/reminders";
 import { logger } from "./utils/logger";
 
@@ -150,14 +151,69 @@ app.post("/webhooks/sendblue", async (req, res) => {
 
 // ─── Google Calendar OAuth callback ──────────────────────────────────
 app.get("/auth/google/callback", async (req, res) => {
-  // TODO: exchange code for tokens, store refresh token in Supabase
-  const { code } = req.query;
-  if (!code) {
+  const { code, state } = req.query;
+
+  if (!code || typeof code !== "string") {
     res.status(400).send("Missing authorization code");
     return;
   }
-  // Placeholder — wire up in calendar/google.ts
-  res.send("Calendar connected! You can close this window.");
+
+  if (!state || typeof state !== "string") {
+    res.status(400).send("Missing state (phone number)");
+    return;
+  }
+
+  try {
+    await handleOAuthCallback(code, state);
+
+    // Send confirmation text
+    await sendIMessage({
+      number: state,
+      content: "🎉 Google connected! You can now use calendar and Gmail features. Try asking me to check your emails or create a calendar event!",
+    });
+
+    logger.info("OAuth callback successful", { phone: state });
+
+    res.send(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Google Connected!</title>
+          <style>
+            body { font-family: system-ui; text-align: center; padding: 50px; }
+            h1 { color: #10b981; }
+          </style>
+        </head>
+        <body>
+          <h1>✅ Google Connected!</h1>
+          <p>Your calendar and Gmail are now linked to EchoBot.</p>
+          <p>You can close this window and return to your messages.</p>
+        </body>
+      </html>
+    `);
+  } catch (err) {
+    logger.error("OAuth callback error", {
+      error: err instanceof Error ? err.message : String(err),
+      stack: err instanceof Error ? err.stack : undefined,
+    });
+
+    res.status(500).send(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Connection Failed</title>
+          <style>
+            body { font-family: system-ui; text-align: center; padding: 50px; }
+            h1 { color: #ef4444; }
+          </style>
+        </head>
+        <body>
+          <h1>❌ Connection Failed</h1>
+          <p>Something went wrong. Please try again.</p>
+        </body>
+      </html>
+    `);
+  }
 });
 
 // ─── Start Server ────────────────────────────────────────────────────

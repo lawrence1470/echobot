@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { supabase } from "../db/client";
 import { logger } from "../utils/logger";
+import { parseActions, executeActions } from "./actions";
 
 // ─── Types ──────────────────────────────────────────────────────────
 export interface InboundMessage {
@@ -26,6 +27,7 @@ Your job is to help families stay organized. You can:
 - Manage calendar events (add, check, remind)
 - Coordinate schedules between family members
 - Set reminders for important things
+- **Manage Gmail** (read unread emails, send emails, search)
 - Answer quick questions
 - Parse photos of school flyers, invites, etc. into calendar events
 
@@ -42,6 +44,15 @@ When you need to create a calendar event, respond with a JSON block like:
 
 When you need to set a reminder:
 {"action": "set_reminder", "message": "...", "remind_at": "YYYY-MM-DDTHH:MM:SS"}
+
+When you need to check emails:
+{"action": "get_emails", "maxResults": 10}
+
+When you need to send an email:
+{"action": "send_email", "to": "email@example.com", "subject": "...", "body": "..."}
+
+When you need to search emails:
+{"action": "search_emails", "query": "from:john subject:meeting", "maxResults": 5}
 
 Always wrap action JSON in triple backticks so the system can parse it.`;
 
@@ -145,7 +156,17 @@ export async function processInboundMessage(
       // Store the assistant reply
       await storeMessage(msg.phone, "assistant", reply, msg.channel);
 
-      // TODO: Parse action JSON from reply and execute (calendar, reminders)
+      // Parse and execute actions (calendar, reminders, Gmail)
+      const actions = parseActions(reply);
+      if (actions.length > 0) {
+        logger.info("Executing actions", { count: actions.length, phone: msg.phone });
+        const actionResults = await executeActions(actions, msg.phone);
+
+        // If actions produced results, append them to the reply
+        if (actionResults.length > 0) {
+          return reply + "\n\n" + actionResults.join("\n");
+        }
+      }
     }
 
     return reply;

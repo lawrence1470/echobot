@@ -12,17 +12,25 @@ function getOAuth2Client() {
 }
 
 // ─── Generate Auth URL ──────────────────────────────────────────────
-// Send this link to the user via text so they can connect their calendar
-export function getCalendarAuthUrl(phone: string): string {
+// Send this link to the user via text so they can connect their Google account
+export function getGoogleAuthUrl(phone: string): string {
   const oauth2 = getOAuth2Client();
 
   return oauth2.generateAuthUrl({
     access_type: "offline",
     prompt: "consent",
-    scope: ["https://www.googleapis.com/auth/calendar"],
+    scope: [
+      "https://www.googleapis.com/auth/calendar",
+      "https://www.googleapis.com/auth/gmail.readonly",
+      "https://www.googleapis.com/auth/gmail.send",
+      "https://www.googleapis.com/auth/gmail.modify",
+    ],
     state: phone, // pass phone number through OAuth flow
   });
 }
+
+// Backward compatibility alias
+export const getCalendarAuthUrl = getGoogleAuthUrl;
 
 // ─── Exchange Code for Tokens ───────────────────────────────────────
 export async function handleOAuthCallback(code: string, phone: string) {
@@ -73,9 +81,10 @@ export async function createCalendarEvent(
   const calendar = await getCalendarClient(phone);
 
   if (!calendar) {
+    const authUrl = getGoogleAuthUrl(phone);
     return {
       success: false,
-      message: "Calendar not connected. Let me send you a link to set it up.",
+      message: `Calendar not connected. Tap here to connect Google: ${authUrl}`,
     };
   }
 
@@ -136,7 +145,10 @@ export async function createCalendarEvent(
 // ─── Get Upcoming Events ────────────────────────────────────────────
 export async function getUpcomingEvents(phone: string, days: number = 7) {
   const calendar = await getCalendarClient(phone);
-  if (!calendar) return [];
+  if (!calendar) {
+    logger.warn("Calendar not connected", { phone });
+    return [];
+  }
 
   const now = new Date();
   const future = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
