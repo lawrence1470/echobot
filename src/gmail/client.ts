@@ -1,15 +1,7 @@
 import { google } from "googleapis";
 import { supabase } from "../db/client";
 import { logger } from "../utils/logger";
-
-// ─── Gmail OAuth Client Factory ─────────────────────────────────────
-function getOAuth2Client() {
-  return new google.auth.OAuth2(
-    process.env.GOOGLE_CLIENT_ID,
-    process.env.GOOGLE_CLIENT_SECRET,
-    process.env.GOOGLE_REDIRECT_URI
-  );
-}
+import { getGoogleOAuth2Client } from "../infrastructure/google/oauth.client";
 
 // ─── Get Gmail Client ───────────────────────────────────────────────
 async function getGmailClient(phone: string) {
@@ -23,7 +15,7 @@ async function getGmailClient(phone: string) {
     return null; // Gmail not connected
   }
 
-  const oauth2 = getOAuth2Client();
+  const oauth2 = getGoogleOAuth2Client();
   oauth2.setCredentials({
     refresh_token: user.google_refresh_token,
   });

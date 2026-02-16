@@ -1,52 +1,21 @@
 import "dotenv/config";
 import express from "express";
+import { z } from "zod";
 import { supabase } from "./db/client";
 import { handleOAuthCallback } from "./calendar/google";
 import { createSendblueContact, handleSendblueWebhook, sendIMessage } from "./messaging/sendblue";
 import { startReminderWorker } from "./scheduler/reminders";
 import { logger } from "./utils/logger";
+import { PhoneUtil } from "./shared/utils/phone.util";
+import { createLandingCorsMiddleware, parseAllowedOrigins } from "./api/middleware/cors.middleware";
+import { errorHandler } from "./api/middleware/error-handler.middleware";
+import { SendblueWebhookSchema, LandingSignupSchema } from "./shared/validation/webhook.schemas";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const LANDING_ALLOWED_ORIGINS = new Set(
-  [
-    "http://localhost:3001",
-    "http://127.0.0.1:3001",
-    ...(process.env.LANDING_PAGE_ORIGIN ?? "")
-      .split(",")
-      .map((origin) => origin.trim())
-      .filter(Boolean),
-  ]
-);
+const allowedOrigins = parseAllowedOrigins(process.env.LANDING_PAGE_ORIGIN);
+const landingCors = createLandingCorsMiddleware(allowedOrigins);
 
-function setLandingCors(req: express.Request, res: express.Response) {
-  const origin = req.headers.origin;
-  if (origin && LANDING_ALLOWED_ORIGINS.has(origin)) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-  }
-  res.setHeader("Vary", "Origin");
-  res.setHeader("Access-Control-Allow-Methods", "POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-}
-
-function normalizePhone(rawPhone: string): string | null {
-  const trimmed = rawPhone.trim();
-  const digits = trimmed.replace(/\D/g, "");
-
-  if (digits.length === 10) {
-    return `+1${digits}`;
-  }
-
-  if (digits.length === 11 && digits.startsWith("1")) {
-    return `+${digits}`;
-  }
-
-  if (/^\+\d{10,15}$/.test(trimmed)) {
-    return trimmed;
-  }
-
-  return null;
-}
 
 function splitName(name: string): { firstName?: string; lastName?: string } {
   const parts = name
@@ -74,25 +43,25 @@ app.get("/health", (_req, res) => {
 });
 
 // Landing signup: create a Sendblue contact + local user profile
-app.options("/api/landing-signup", (req, res) => {
-  setLandingCors(req, res);
-  res.sendStatus(204);
-});
-
-app.post("/api/landing-signup", async (req, res) => {
-  setLandingCors(req, res);
-
+app.post("/api/landing-signup", landingCors, async (req, res) => {
   try {
-    const phoneInput =
-      typeof req.body?.phone === "string" ? req.body.phone : "";
-    const normalizedPhone = normalizePhone(phoneInput);
+    // Validate input
+    const validationResult = LandingSignupSchema.safeParse(req.body);
+    if (!validationResult.success) {
+      res.status(400).json({
+        error: "Invalid input",
+        details: validationResult.error.errors
+      });
+      return;
+    }
+
+    const { phone: phoneInput, name = "" } = validationResult.data;
+    const normalizedPhone = PhoneUtil.normalize(phoneInput);
 
     if (!normalizedPhone) {
       res.status(400).json({ error: "Please enter a valid phone number." });
       return;
     }
-
-    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
     const { firstName, lastName } = splitName(name);
 
     const sendblueContact = await createSendblueContact({
@@ -136,8 +105,20 @@ app.post("/api/landing-signup", async (req, res) => {
 // Sendblue: receives inbound iMessages
 app.post("/webhooks/sendblue", async (req, res) => {
   try {
-    logger.info("Sendblue webhook received", { from: req.body.from_number });
-    await handleSendblueWebhook(req.body);
+    // Validate webhook payload
+    const validationResult = SendblueWebhookSchema.safeParse(req.body);
+    if (!validationResult.success) {
+      logger.warn("Invalid Sendblue webhook payload", {
+        errors: validationResult.error.errors
+      });
+      res.status(400).json({ error: "Invalid payload" });
+      return;
+    }
+
+    logger.info("Sendblue webhook received", {
+      from: validationResult.data.from_number
+    });
+    await handleSendblueWebhook(validationResult.data);
     res.sendStatus(200);
   } catch (err) {
     logger.error("Sendblue webhook error", {
@@ -215,6 +196,9 @@ app.get("/auth/google/callback", async (req, res) => {
     `);
   }
 });
+
+// ─── Error Handler (must be last) ───────────────────────────────────
+app.use(errorHandler);
 
 // ─── Start Server ────────────────────────────────────────────────────
 app.listen(PORT, () => {

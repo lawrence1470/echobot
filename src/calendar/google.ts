@@ -1,30 +1,17 @@
 import { google } from "googleapis";
 import { supabase } from "../db/client";
 import { logger } from "../utils/logger";
-
-// ─── OAuth2 Client ──────────────────────────────────────────────────
-function getOAuth2Client() {
-  return new google.auth.OAuth2(
-    process.env.GOOGLE_CLIENT_ID,
-    process.env.GOOGLE_CLIENT_SECRET,
-    process.env.GOOGLE_REDIRECT_URI // e.g. https://yourdomain.com/auth/google/callback
-  );
-}
+import { getGoogleOAuth2Client, GOOGLE_SCOPES } from "../infrastructure/google/oauth.client";
 
 // ─── Generate Auth URL ──────────────────────────────────────────────
 // Send this link to the user via text so they can connect their Google account
 export function getGoogleAuthUrl(phone: string): string {
-  const oauth2 = getOAuth2Client();
+  const oauth2 = getGoogleOAuth2Client();
 
   return oauth2.generateAuthUrl({
     access_type: "offline",
     prompt: "consent",
-    scope: [
-      "https://www.googleapis.com/auth/calendar",
-      "https://www.googleapis.com/auth/gmail.readonly",
-      "https://www.googleapis.com/auth/gmail.send",
-      "https://www.googleapis.com/auth/gmail.modify",
-    ],
+    scope: GOOGLE_SCOPES,
     state: phone, // pass phone number through OAuth flow
   });
 }
@@ -34,7 +21,7 @@ export const getCalendarAuthUrl = getGoogleAuthUrl;
 
 // ─── Exchange Code for Tokens ───────────────────────────────────────
 export async function handleOAuthCallback(code: string, phone: string) {
-  const oauth2 = getOAuth2Client();
+  const oauth2 = getGoogleOAuth2Client();
   const { tokens } = await oauth2.getToken(code);
 
   // Store refresh token in Supabase
@@ -61,7 +48,7 @@ async function getCalendarClient(phone: string) {
     return null; // Calendar not connected
   }
 
-  const oauth2 = getOAuth2Client();
+  const oauth2 = getGoogleOAuth2Client();
   oauth2.setCredentials({ refresh_token: user.google_refresh_token });
 
   return google.calendar({ version: "v3", auth: oauth2 });
